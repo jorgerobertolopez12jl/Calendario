@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nuestro Calendario de Adviento ✨</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg-dark: #1a0b12;
+      --bg-gradient: radial-gradient(circle at top, #361321 0%, #16080e 100%);
+      --card-locked: rgba(255, 255, 255, 0.05);
+      --card-available: linear-gradient(145deg, #7a1c34, #4d0f20);
+      --card-opened: rgba(212, 175, 55, 0.14);
+      --gold: #e5c158;
+      --gold-light: #f7e39c;
+      --cream: #fdf8f5;
+      --text-muted: #cbb6be;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: var(--bg-gradient);
+      background-color: var(--bg-dark);
+      color: var(--cream);
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding-bottom: 3rem;
+    }
+
+    /* Nieve decorativa sutil */
+    .snow-container {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .snowflake {
+      position: absolute;
+      top: -10px;
+      color: rgba(255, 255, 255, 0.35);
+      font-size: 1rem;
+      user-select: none;
+      animation: fall linear infinite;
+    }
+
+    @keyframes fall {
+      to {
+        transform: translateY(105vh) rotate(360deg);
+      }
+    }
+
+    header {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 2.5rem 1.2rem 1.5rem;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.35rem 0.9rem;
+      border-radius: 999px;
+      border: 1px solid rgba(229, 193, 88, 0.4);
+      background: rgba(229, 193, 88, 0.1);
+      color: var(--gold-light);
+      font-size: 0.8rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 0.9rem;
+    }
+
+    h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2rem, 5vw, 3rem);
+      color: var(--cream);
+      line-height: 1.15;
+      margin-bottom: 0.7rem;
+    }
+
+    header p {
+      color: var(--text-muted);
+      font-size: 0.98rem;
+      line-height: 1.5;
+    }
+
+    .preview-banner {
+      display: none;
+      background: #e5c158;
+      color: #1a0b12;
+      text-align: center;
+      padding: 0.5rem;
+      font-weight: 600;
+      font-size: 0.85rem;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Cuadrícula de 24 días */
+    .grid {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+      gap: 1rem;
+      max-width: 960px;
+      margin: 1.5rem auto 0;
+      padding: 0 1.2rem;
+    }
+
+    .day-card {
+      aspect-ratio: 1 / 1;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: var(--card-locked);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+      user-select: none;
+    }
+
+    .day-card:hover {
+      transform: translateY(-4px);
+    }
+
+    .day-number {
+      font-family: 'Playfair Display', serif;
+      font-size: 2.2rem;
+      font-weight: 700;
+      color: var(--cream);
+    }
+
+    .day-status {
+      font-size: 0.75rem;
+      margin-top: 0.35rem;
+      color: var(--text-muted);
+    }
+
+    /* Estado: Disponible hoy */
+    .day-card.available {
+      background: var(--card-available);
+      border: 1.5px solid var(--gold);
+      box-shadow: 0 10px 25px rgba(122, 28, 52, 0.45);
+    }
+
+    .day-card.available .day-number {
+      color: var(--gold-light);
+    }
+
+    .day-card.available .day-status {
+      color: #fff;
+      font-weight: 500;
+    }
+
+    /* Estado: Ya abierto */
+    .day-card.opened {
+      background: var(--card-opened);
+      border: 1px solid rgba(229, 193, 88, 0.45);
+    }
+
+    .day-card.opened .day-number {
+      color: var(--gold);
+    }
+
+    /* Estado: Bloqueado (futuro) */
+    .day-card.locked {
+      opacity: 0.65;
+    }
+
+    .day-card.shake {
+      animation: shake 0.4s ease;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      50% { transform: translateX(6px); }
+      75% { transform: translateX(-4px); }
+    }
+
+    /* Toast de aviso cuando aún no es el día */
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: #2c101b;
+      border: 1px solid var(--gold);
+      color: var(--cream);
+      padding: 0.85rem 1.4rem;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      z-index: 100;
+      transition: transform 0.3s ease;
+      text-align: center;
+      max-width: 90vw;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Modal de sorpresa */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 4, 7, 0.82);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1.2rem;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeIn 0.25s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-card {
+      background: linear-gradient(165deg, #2d101c 0%, #190910 100%);
+      border: 1.5px solid var(--gold);
+      border-radius: 24px;
+      max-width: 460px;
+      width: 100%;
+      padding: 2rem 1.6rem;
+      position: relative;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      text-align: center;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      background: rgba(255, 255, 255, 0.08);
+      border: none;
+      color: var(--cream);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 1.2rem;
+      cursor: pointer;
+    }
+
+    .modal-day-tag {
+      color: var(--gold);
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 0.4rem;
+    }
+
+    .modal-emoji {
+      font-size: 2.8rem;
+      margin: 0.4rem 0;
+    }
+
+    .modal-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.65rem;
+      color: var(--cream);
+      margin-bottom: 0.8rem;
+    }
+
+    .modal-image {
+      width: 100%;
+      max-height: 230px;
+      object-fit: cover;
+      border-radius: 14px;
+      margin-bottom: 1rem;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      display: none;
+    }
+
+    .modal-message {
+      color: #eadce1;
+      font-size: 0.98rem;
+      line-height: 1.65;
+      margin-bottom: 1.3rem;
+      white-space: pre-line;
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 0.7rem 1.3rem;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      text-decoration: none;
+      cursor: pointer;
+      border: none;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .btn:hover {
+      transform: scale(1.03);
+    }
+
+    .btn-song {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--cream);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      margin-top: 0.3rem;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="preview-banner" id="previewBanner">
+    👀 Modo Vista Previa activo: Todos los días están desbloqueados para pruebas.
+  </div>
+
+  <div class="snow-container" id="snowContainer"></div>
+
+  <header>
+    <div class="badge">1 al 24 de Diciembre</div>
+    <h1>24 días contigo 💜</h1>
+    <p>Cada día de diciembre tiene una pequeña sorpresa pensada para ti. Abre la casilla del día correspondiente y descubre qué hay dentro.</p>
+  </header>
+
+  <main class="grid" id="calendarGrid"></main>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Ventana emergente (Modal) -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal-card">
+      <button class="close-btn" id="closeModalBtn" aria-label="Cerrar">&times;</button>
+      <div class="modal-day-tag" id="modalDayTag">Día 1 de Diciembre</div>
+      <div class="modal-emoji" id="modalEmoji">🎁</div>
+      <h2 class="modal-title" id="modalTitle">Título del día</h2>
+      <img class="modal-image" id="modalImage" src="" alt="Recuerdo especial" />
+      <p class="modal-message" id="modalMessage">Mensaje aquí...</p>
+
+      <a class="btn btn-song" id="songBtn" href="#" target="_blank" rel="noopener noreferrer">
+        🎵 Descubre la canción de hoy
+      </a>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // PERSONALIZA AQUÍ LOS 24 DÍAS
+    // Campos opcionales en cada día:
+    // - emoji: icono grande arriba del título
+    // - title: título de la sorpresa
+    // - message: tu texto, recuerdo, razón o dedicatoria
+    // - image: URL de una foto (si no quieres foto en ese día, déjalo en "")
+    // - songUrl: enlace de Spotify o YouTube (si no hay canción ese día, déjalo en "")
+    // - songLabel: texto del botón de canción (opcional)
+    // =========================================================================
+    const adventDays = [
+      {
+        day: 1,
+        emoji: "✨",
+        title: "¡Empieza nuestra cuenta regresiva!",
+        message: "Quería empezar diciembre recordándote lo feliz que me hace compartir mis días contigo. Este pequeño calendario es solo una excusa para sacarte una sonrisa cada día hasta Navidad.",
+        image: "",
+        songUrl: "https://open.spotify.com/intl-es/track/0ri0Han4IRJhzvERHOZTMr?si=f95977010e794924",
+        songLabel: "🎵 Canción para empezar diciembre"
+      },
+      {
+        day: 2,
+        emoji: "☕",
+        title: "Pausa para consentirte",
+        message: "Hoy toca recargar energías. Porque siempre te esfuerzas muchísimo en todo lo que haces, hoy yo invito.",
+        image: "",
+        songUrl: ""
+      },
+      {
+        day: 3,
+        emoji: "🎶",
+        title: "Una canción que me recuerda a ti",
+        message: "Cada vez que escucho esta canción pienso automáticamente en ti y en los momentos tan bonitos que hemos vivido.",
+        image: "",
+        songUrl: "https://open.spotify.com/intl-es/track/2VhJ4nrPorAbySEgO4V0BS?si=9b79f3d4463e4b85",
+        songLabel: "🎵 Escuchar en Spotify"
+      },
+      {
+        day: 4,
+        emoji: "💜",
+        title: "Lo que más admiro de ti",
+        message: "Me encanta tu forma de ser, tu inteligencia y cómo logras iluminar cualquier lugar al que llegas. Nunca dejes de ser tú.",
+        image: "",
+        songUrl: ""
+      },
+      {
+        day: 5,
+        emoji: "💜",
+        title: "Un detalle para ti",
+        message: "Solo quería recordarte lo bien que me hace tenerte cerca y lo mucho que me gusta compartir contigo.",
+        image: "",
+        songUrl: ""
+      },
+      {
+        day: 6,
+        emoji: "🎶",
+        title: "Canción sorpresa",
+        message: "Hoy te dejé una canción escondida por aquí. Ábrela y dime qué te parece cuando la escuches.",
+        image: "",
+        songUrl: "https://open.spotify.com/search/So%C3%B1%C3%A9%20Zo%C3%A9",
+        songLabel: "🎵 Descubre la canción de hoy"
+      },
+      {
+        day: 7,
+        emoji: "💜",
+        title: "Pensando en ti",
+        message: "Me encanta lo fácil y bonito que es hablar contigo. Gracias por hacer que mis días se sientan más tranquilos.",
+        image: "",
+        songUrl: ""
+      },
+      {
+        day: 8,
+        emoji: "🎶",
+        title: "Otra sorpresa musical",
+        message: "Hoy toca escuchar algo especial. Dale clic al botón para descubrir qué canción elegí para hoy.",
+        image: "",
+        songUrl: "https://open.spotify.com/search/Caifanes",
+        songLabel: "🎵 Descubre la canción de hoy"
+      },
+      {
+        day: 9,
+        emoji: "✨",
+        title: "Tu risa y tu forma de ser",
+        message: "Cuando me río contigo se me olvida cualquier cansancio. Me gusta mucho cómo eres.",
+        image: "",
+        songUrl: ""
+      },
+      {
+        day: 10,
+        emoji: "🎶",
+        title: "Viaje por el universo",
+        message: "Hay canciones que se sienten como viajar lejos sin moverse del lugar. Abre el enlace y descúbrela.",
+        image: "",
+        songUrl: "https://open.spotify.com/search/Gustavo%20Cerati%20Soda%20Stereo",
+        songLabel: "🎵 Descubre la canción de hoy"
+      },
+      {
+        day: 11,
+        emoji: "💜",
+        title: "Ya casi llega un día especial",
+        message: "Mañana es un día muy importante para mí y me hace muchísima ilusión compartirlo contigo.",
+        image: "",
+        songUrl: ""
+      },
+      {
+        day: 12,
+        emoji: "🏡",
+        title: "Un día muy especial para mí",
+        message: "Hoy te presento a mi familia y me hace muchísima ilusión que conozcan a alguien tan importante para mí. Gracias por acompañarme en este momento tan especial 💜",
+        image: "",
+        songUrl: ""
+      },
+      {
+        day: 13,
+        emoji: "🎶",
+        title: "Canción para este día",
+        message: "Te dejé otra canción sorpresa para acompañarte hoy. Ábrela y escúchala con calma.",
+        image: "",
+        songUrl: "https://open.spotify.com/search/Mon%20Laferte",
+        songLabel: "🎵 Descubre la canción de hoy"
+      },
+      {
+        day: 14,
+        emoji: "💜",
+        title: "Gracias por estar",
+        message: "Me gusta mucho lo que hemos ido construyendo paso a paso. Qué bonito es tenerte en mi vida.",
+        image: "",
+        songUrl: ""
+      },
+      {
+        day: 15,
+        emoji: "🎶",
+        title: "Sorpresa en el botón",
+        message: "A veces una canción dice justo lo que uno quiere transmitir. Abre el enlace para ver cuál es.",
+        image: "",
+        songUrl: "https://open.spotify.com/search/Twenty%20One%20Pilots",
+        songLabel: "🎵 Descubre la canción de hoy"
+      },
+      {
+        day: 16,
+        emoji: "✨",
+        title: "Ya casi es nuestro día",
+        message: "Mañana cumplimos un mes más juntos y no puedo evitar sonreír cuando pienso en todo lo que hemos vivido.",
+        image: "",
+        songUrl: ""
+      },
+      {
+        day: 17,
+        emoji: "💜",
+        title: "¡Feliz aniversario, mi amor!",
+        message: "Hoy celebramos un mes más a tu lado. Gracias por cada momento, por tu cariño y por hacer que cada día valga la pena. Te quiero muchísimo 💜",
+        image: "",
+        songUrl: "https://open.spotify.com/search/Zo%C3%A9%20amor",
+        songLabel: "🎵 Canción para nuestro aniversario"
+      },
+      {
+        day: 18,
+        emoji: "🎶",
+        title: "Canción para seguir celebrando",
+        message: "Aquí va otra canción sorpresa para seguir disfrutando estos días tan bonitos.",
+        image: "",
+        songUrl: "https://open.spotify.com/search/Soda%20Stereo",
+        songLabel: "🎵 Descubre la canción de hoy"
+      },
+      {
+        day: 19,
+        emoji: "💜",
+        title: "Lo bonito de coincidir",
+        message: "Qué suerte la mía haberte conocido y poder compartir estas fechas contigo.",
+        image: "",
+        songUrl: ""
+      },
+      {
+        day: 20,
+        emoji: "🎶",
+        title: "Una canción más por descubrir",
+        message: "No te voy a decir cuál es hasta que abras el enlace. Espero que te guste mucho.",
+        image: "",
+        songUrl: "https://open.spotify.com/search/Mon%20Laferte%20romantica",
+        songLabel: "🎵 Descubre la canción de hoy"
+      },
+      {
+        day: 21,
+        emoji: "✨",
+        title: "Momentos que se quedan",
+        message: "Guardo con mucho cariño cada plática, cada risa y cada ratito que pasamos juntos.",
+        image: "",
+        songUrl: ""
+      },
+      {
+        day: 22,
+        emoji: "🎶",
+        title: "Canción sorpresa de diciembre",
+        message: "Ya se siente cerca Navidad. Abre el botón y descubre qué canción elegí para hoy.",
+        image: "",
+        songUrl: "https://open.spotify.com/search/Twenty%20One%20Pilots%20slow",
+        songLabel: "🎵 Descubre la canción de hoy"
+      },
+      {
+        day: 23,
+        emoji: "💜",
+        title: "Un día antes de Nochebuena",
+        message: "Mañana ya es 24. Hoy te mando un abrazo bien grande y todo mi cariño.",
+        image: "",
+        songUrl: ""
+      },
+      {
+        day: 24,
+        emoji: "🎄",
+        title: "¡Feliz Nochebuena, mi amor!",
+        message: "Llegamos al día 24, pero lo mejor de todo es seguir sumando días, metas y aventuras a tu lado. Gracias por hacer este año tan especial. ¡Te quiero muchísimo! 💜",
+        image: "",
+        songUrl: "https://open.spotify.com/intl-es/track/2VhJ4nrPorAbySEgO4V0BS?si=12fdc0b675634055",
+        songLabel: "🎵 Nuestra canción de Navidad"
+      }
+    ];
+
+    // =========================================================================
+    // LÓGICA DEL CALENDARIO (No necesitas tocar esto salvo que quieras cambiar reglas)
+    // =========================================================================
+    const urlParams = new URLSearchParams(window.location.search);
+    const isPreviewMode = urlParams.get('preview') === 'true';
+
+    if (isPreviewMode) {
+      document.getElementById('previewBanner').style.display = 'block';
+    }
+
+    const STORAGE_OPENED_KEY = 'advent_opened_days_v1';
+    let openedDays = JSON.parse(localStorage.getItem(STORAGE_OPENED_KEY) || '[]');
+
+    const grid = document.getElementById('calendarGrid');
+    const toast = document.getElementById('toast');
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    let toastTimeout;
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => toast.classList.remove('show'), 3200);
+    }
+
+    function canOpenDay(dayNumber) {
+      if (isPreviewMode) return true;
+      const now = new Date();
+      const month = now.getMonth(); // 11 = Diciembre (0-indexado)
+      const today = now.getDate();
+
+      // Solo en diciembre (mes 11) y si el día actual es >= dayNumber
+      return month === 11 && today >= dayNumber;
+    }
+
+    function isToday(dayNumber) {
+      const now = new Date();
+      return now.getMonth() === 11 && now.getDate() === dayNumber;
+    }
+
+    function renderGrid() {
+      grid.innerHTML = '';
+      adventDays.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'day-card';
+
+        const unlocked = canOpenDay(item.day);
+        const alreadyOpened = openedDays.includes(item.day);
+
+        if (alreadyOpened) {
+          card.classList.add('opened');
+        } else if (unlocked) {
+          card.classList.add('available');
+        } else {
+          card.classList.add('locked');
+        }
+
+        let statusText = '🔒 Bloqueado';
+        if (alreadyOpened) statusText = '✨ Abierto';
+        else if (isToday(item.day)) statusText = '🎁 ¡Ábreme hoy!';
+        else if (unlocked) statusText = '🔓 Disponible';
+
+        card.innerHTML = `
+          <span class="day-number">${item.day}</span>
+          <span class="day-status">${statusText}</span>
+        `;
+
+        card.addEventListener('click', () => handleCardClick(item, card));
+        grid.appendChild(card);
+      });
+    }
+
+    function handleCardClick(item, cardElement) {
+      if (!canOpenDay(item.day)) {
+        cardElement.classList.remove('shake');
+        void cardElement.offsetWidth; // Reinicia animación
+        cardElement.classList.add('shake');
+        showToast(`¡Sin hacer trampa! 😉 Esta sorpresa se desbloquea el ${item.day} de diciembre.`);
+        return;
+      }
+
+      if (!openedDays.includes(item.day)) {
+        openedDays.push(item.day);
+        localStorage.setItem(STORAGE_OPENED_KEY, JSON.stringify(openedDays));
+        renderGrid();
+      }
+
+      openModal(item);
+    }
+
+    function openModal(item) {
+      document.getElementById('modalDayTag').textContent = `Día ${item.day} de Diciembre`;
+      document.getElementById('modalEmoji').textContent = item.emoji || '🎁';
+      document.getElementById('modalTitle').textContent = item.title;
+      document.getElementById('modalMessage').textContent = item.message;
+
+      // Imagen opcional
+      const imgEl = document.getElementById('modalImage');
+      if (item.image) {
+        imgEl.src = item.image;
+        imgEl.style.display = 'block';
+      } else {
+        imgEl.style.display = 'none';
+      }
+
+      // Canción opcional
+      const songBtn = document.getElementById('songBtn');
+      if (item.songUrl) {
+        songBtn.href = item.songUrl;
+        songBtn.textContent = item.songLabel || '🎵 Descubre la canción de hoy';
+        songBtn.style.display = 'inline-block';
+      } else {
+        songBtn.style.display = 'none';
+      }
+
+      modalBackdrop.classList.add('open');
+    }
+
+    document.getElementById('closeModalBtn').addEventListener('click', () => {
+      modalBackdrop.classList.remove('open');
+    });
+
+    modalBackdrop.addEventListener('click', (e) => {
+      if (e.target === modalBackdrop) {
+        modalBackdrop.classList.remove('open');
+      }
+    });
+
+    // Generar copos de nieve suaves
+    function createSnow() {
+      const container = document.getElementById('snowContainer');
+      const flakesCount = 28;
+      for (let i = 0; i < flakesCount; i++) {
+        const flake = document.createElement('div');
+        flake.className = 'snowflake';
+        flake.textContent = '❄';
+        flake.style.left = Math.random() * 100 + 'vw';
+        flake.style.fontSize = (Math.random() * 10 + 8) + 'px';
+        flake.style.opacity = Math.random() * 0.5 + 0.15;
+        flake.style.animationDuration = (Math.random() * 8 + 7) + 's';
+        flake.style.animationDelay = (Math.random() * 5) + 's';
+        container.appendChild(flake);
+      }
+    }
+
+    createSnow();
+    renderGrid();
+  </script>
+</body>
+</html>
