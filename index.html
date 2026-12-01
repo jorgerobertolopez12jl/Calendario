@@ -326,11 +326,38 @@
     }
 
     .btn-song {
+        
       background: rgba(255, 255, 255, 0.12);
       color: var(--cream);
       border: 1px solid rgba(255, 255, 255, 0.25);
       margin-top: 0.3rem;
     }
+    .dedication-box {
+  margin-top: 1.3rem;
+  padding: 1.15rem 1.3rem;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(229, 193, 88, 0.35);
+  backdrop-filter: blur(8px);
+  text-align: center;
+}
+
+.dedication-to {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--gold-light);
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+
+.dedication-quote {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: 1.05rem;
+  color: var(--cream);
+  line-height: 1.55;
+}
   </style>
 </head>
 <body>
@@ -342,6 +369,12 @@
   <div class="snow-container" id="snowContainer"></div>
 
   <header>
+    <div class="dedication-box">
+  <div class="dedication-to">Para usted, mi amor 💜</div>
+  <p class="dedication-quote">
+    "Gracias por cada momento compartido, por su forma tan bonita de ser y por hacer que diciembre se sienta aún más especial a su lado."
+  </p>
+</div>
     <div class="badge">1 al 24 de Diciembre</div>
     <h1>24 días contigo 💜</h1>
     <p>Cada día de diciembre tiene una pequeña sorpresa pensada para ti. Abre la casilla del día correspondiente y descubre qué hay dentro.</p>
@@ -362,7 +395,7 @@
       <p class="modal-message" id="modalMessage">Mensaje aquí...</p>
 
       <a class="btn btn-song" id="songBtn" href="#" target="_blank" rel="noopener noreferrer">
-        🎵 Descubre la canción de hoy
+        🎵 Descubra la canción de hoy
       </a>
     </div>
   </div>
